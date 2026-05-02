@@ -19,7 +19,7 @@ export default function ResultsGrid({ results, loading, sourceLang, error }) {
       <div style={styles.centerBox}>
         <div style={styles.spinner} />
         <p style={styles.loadingTitle}>Traduciendo tu código...</p>
-        <p style={styles.loadingSubtitle}>Claude Opus 4.7 está convirtiendo a 7 lenguajes simultáneamente</p>
+        <p style={styles.loadingSubtitle}>Claude está convirtiendo a 8 lenguajes simultáneamente</p>
         <div style={styles.langDots}>
           {targetLangs.map((l, i) => (
             <span

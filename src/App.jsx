@@ -25,7 +25,7 @@ export default function App() {
       setProgress(100)
     } catch (err) {
       if (err.message === 'API_KEY_MISSING') {
-        setError('Falta la API key de Anthropic. Creá un archivo .env con VITE_ANTHROPIC_API_KEY=tu-clave.')
+        setError('Falta la API key. Creá un archivo .env.local con VITE_OPENROUTER_API_KEY=tu-clave.')
       } else {
         setError(err.message || 'Error desconocido. Intentá de nuevo.')
       }

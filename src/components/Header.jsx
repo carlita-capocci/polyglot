@@ -7,7 +7,7 @@ export default function Header() {
       </div>
       <p style={styles.tagline}>Conversor de código entre lenguajes de programación</p>
       <div style={styles.langs}>
-        {['JS', 'PY', 'Java', 'TS', 'C', 'C++', 'COBOL', 'Ruby'].map(l => (
+        {['JS', 'PY', 'Java', 'TS', 'C', 'C++', 'COBOL', 'Ruby', 'Lua'].map(l => (
           <span key={l} style={styles.badge}>{l}</span>
         ))}
       </div>

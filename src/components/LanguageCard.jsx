@@ -7,7 +7,7 @@ import typescript from 'highlight.js/lib/languages/typescript'
 import c from 'highlight.js/lib/languages/c'
 import cpp from 'highlight.js/lib/languages/cpp'
 import ruby from 'highlight.js/lib/languages/ruby'
-import plaintext from 'highlight.js/lib/languages/plaintext'
+import lua from 'highlight.js/lib/languages/lua'
 import { LANGUAGES } from '../data/languages'
 
 hljs.registerLanguage('javascript', javascript)
@@ -16,8 +16,8 @@ hljs.registerLanguage('java', java)
 hljs.registerLanguage('typescript', typescript)
 hljs.registerLanguage('c', c)
 hljs.registerLanguage('cpp', cpp)
-hljs.registerLanguage('cobol', plaintext)
 hljs.registerLanguage('ruby', ruby)
+hljs.registerLanguage('lua', lua)
 
 export default function LanguageCard({ langKey, code }) {
   const lang = LANGUAGES[langKey]
@@ -26,7 +26,11 @@ export default function LanguageCard({ langKey, code }) {
 
   useEffect(() => {
     if (codeRef.current && code) {
-      codeRef.current.innerHTML = hljs.highlight(code, { language: lang.hljs }).value
+      if (lang.hljs) {
+        codeRef.current.innerHTML = hljs.highlight(code, { language: lang.hljs }).value
+      } else {
+        codeRef.current.textContent = code
+      }
     }
   }, [code, lang.hljs])
 

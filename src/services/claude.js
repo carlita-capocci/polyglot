@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk'
 import { LANGUAGE_KEYS } from '../data/languages'
 
 const SYSTEM_PROMPT = `You are an expert multilingual code translator. When given code in one programming language, you translate it faithfully to other programming languages while:
@@ -15,15 +14,10 @@ const SYSTEM_PROMPT = `You are an expert multilingual code translator. When give
 Return ONLY a valid JSON object. No markdown code fences, no backticks, no explanation — just raw JSON with language keys as properties and translated code as string values.`
 
 export async function convertCode(code, sourceLanguage, onProgress) {
-  const apiKey = import.meta.env.VITE_ANTHROPIC_API_KEY
+  const apiKey = import.meta.env.VITE_OPENROUTER_API_KEY
   if (!apiKey || apiKey === 'your-api-key-here') {
     throw new Error('API_KEY_MISSING')
   }
-
-  const client = new Anthropic({
-    apiKey,
-    dangerouslyAllowBrowser: true,
-  })
 
   const targetLanguages = LANGUAGE_KEYS.filter(l => l !== sourceLanguage)
   const keysDoc = targetLanguages.map(k => `"${k}"`).join(', ')
@@ -35,26 +29,53 @@ Return a JSON object with exactly these keys: ${keysDoc}
 ${code}
 \`\`\``
 
-  const stream = client.messages.stream({
-    model: 'claude-opus-4-7',
-    max_tokens: 16000,
-    thinking: { type: 'adaptive' },
-    system: [
-      {
-        type: 'text',
-        text: SYSTEM_PROMPT,
-        cache_control: { type: 'ephemeral' },
-      },
-    ],
-    messages: [{ role: 'user', content: userMessage }],
+  const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'nvidia/nemotron-3-super-120b-a12b:free',
+      stream: true,
+      max_tokens: 16000,
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: userMessage },
+      ],
+    }),
   })
 
-  let fullText = ''
+  if (!response.ok) {
+    const err = await response.text()
+    throw new Error(`${response.status} ${err}`)
+  }
 
-  for await (const event of stream) {
-    if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-      fullText += event.delta.text
-      onProgress?.(Math.min(90, fullText.length / 100))
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let fullText = ''
+  let buffer = ''
+
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop()
+
+    for (const line of lines) {
+      if (!line.startsWith('data: ')) continue
+      const data = line.slice(6).trim()
+      if (data === '[DONE]') continue
+      try {
+        const parsed = JSON.parse(data)
+        const delta = parsed.choices?.[0]?.delta?.content || ''
+        fullText += delta
+        onProgress?.(Math.min(90, fullText.length / 100))
+      } catch {
+        // skip malformed chunks
+      }
     }
   }
 
